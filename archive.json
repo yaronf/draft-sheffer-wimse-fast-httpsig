@@ -1,6 +1,6 @@
 {
   "magic": "E!vIA5L86J2I",
-  "timestamp": "2026-11-26T06:09:06.874762+00:00",
+  "timestamp": "2026-12-03T22:59:55.245512+00:00",
   "repo": "yaronf/draft-sheffer-wimse-fast-httpsig",
   "labels": [
     {
@@ -174,7 +174,7 @@
       "labels": [],
       "body": "## Summary\n- Redefine the handshake in terms of HPKE Base SetupBaseS/SetupBaseR and Export (closes #3, closes #4): suite is the six-octet ID triple, info binds the transcript, Export yields MAC keys and session_id.\n- Refresh folded examples for the new wire encoding, and tighten follow-up wording (amortization goal, key establishment, JWT WIT octets, drop Seal/Open asides and ticket suite fields).\n\n\nMade with [Cursor](https://cursor.com)",
       "createdAt": "2026-11-26T05:44:32Z",
-      "updatedAt": "2026-11-26T05:44:33Z",
+      "updatedAt": "2026-12-03T06:26:56Z",
       "baseRepository": "yaronf/draft-sheffer-wimse-fast-httpsig",
       "baseRefName": "main",
       "baseRefOid": "b99a37382e1365d6d13a830148c6799dfab878ec",
@@ -186,7 +186,61 @@
       "mergedBy": null,
       "mergeCommit": null,
       "comments": [],
-      "reviews": []
+      "reviews": [
+        {
+          "id": "PRR_kwDOVv8bsc8AAAABb2_ogw",
+          "commit": {
+            "abbreviatedOid": "a945951"
+          },
+          "author": "jsalowey",
+          "authorAssociation": "COLLABORATOR",
+          "state": "COMMENTED",
+          "body": "",
+          "createdAt": "2026-12-03T06:13:11Z",
+          "updatedAt": "2026-12-03T06:13:11Z",
+          "comments": [
+            {
+              "originalPosition": 94,
+              "body": "```suggestion\n({{Section 4 of RFC9180}}, big-endian) and is identified in this document as `wimse-kem-suite`. \n```",
+              "createdAt": "2026-12-03T06:13:11Z",
+              "updatedAt": "2026-12-03T06:13:11Z"
+            }
+          ]
+        },
+        {
+          "id": "PRR_kwDOVv8bsc8AAAABb2__4Q",
+          "commit": {
+            "abbreviatedOid": "a945951"
+          },
+          "author": "jsalowey",
+          "authorAssociation": "COLLABORATOR",
+          "state": "COMMENTED",
+          "body": "",
+          "createdAt": "2026-12-03T06:13:51Z",
+          "updatedAt": "2026-12-03T06:13:52Z",
+          "comments": [
+            {
+              "originalPosition": 140,
+              "body": "```suggestion\n* `wimse-kem-suite`: Byte Sequence; MUST be the six octet ciphersuite value of the chosen `wimse-kem-suite`.\n```\n",
+              "createdAt": "2026-12-03T06:13:51Z",
+              "updatedAt": "2026-12-03T06:13:52Z"
+            }
+          ]
+        },
+        {
+          "id": "PRR_kwDOVv8bsc8AAAABb3H9hg",
+          "commit": {
+            "abbreviatedOid": "a945951"
+          },
+          "author": "jsalowey",
+          "authorAssociation": "COLLABORATOR",
+          "state": "CHANGES_REQUESTED",
+          "body": "In general I approve, but there is just a minor changes to make things clearer. ",
+          "createdAt": "2026-12-03T06:26:56Z",
+          "updatedAt": "2026-12-03T06:26:56Z",
+          "comments": []
+        }
+      ]
     }
   ]
 }
