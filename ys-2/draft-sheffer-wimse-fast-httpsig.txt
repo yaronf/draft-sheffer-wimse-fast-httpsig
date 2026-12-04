@@ -5,8 +5,8 @@
 Workload Identity in Multi System Environments                Y. Sheffer
 Internet-Draft                                               Independent
 Intended status: Standards Track                              J. Salowey
-Expires: 31 May 2027                                  Palo Alto Networks
-                                                        27 November 2026
+Expires: 7 June 2027                                  Palo Alto Networks
+                                                         4 December 2026
 
 
                  Fast HTTP Message Signatures for WIMSE
@@ -56,7 +56,7 @@ Status of This Memo
    time.  It is inappropriate to use Internet-Drafts as reference
    material or to cite them other than as "work in progress."
 
-   This Internet-Draft will expire on 31 May 2027.
+   This Internet-Draft will expire on 7 June 2027.
 
 Copyright Notice
 
@@ -179,7 +179,7 @@ Table of Contents
    octet identifiers from [RFC9180] and [I-D.ietf-hpke-pq].  On the
    wire, that triple is the six-octet sequence I2OSP(kem_id, 2) ||
    I2OSP(kdf_id, 2) || I2OSP(aead_id, 2) (Section 4 of [RFC9180], big-
-   endian).
+   endian) and is identified in this document as wimse-kem-suite.
 
    This document defines two ciphersuites.  Both use kdf_id = 0x0001
    (HKDF-SHA256) and aead_id = 0xFFFF (Export-Only) (Section 7.3 of
