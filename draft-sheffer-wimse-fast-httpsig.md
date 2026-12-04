@@ -99,6 +99,33 @@ when tickets were issued, they carry those ticket parameters as well.
 There is no session rehandshake: when the session ends, the peers start a new handshake.
 A pair of workloads MAY hold concurrent sessions; the session identifier distinguishes them.
 
+{{fig-session}} summarizes that flow.
+
+~~~ ascii-art
+Client                              Server
+  |                                    |
+  |  handshake request                 |
+  |  WIT + sig, wimse-kem=pkR          |
+  |----------------------------------->|
+  |                                    |
+  |  handshake response                |
+  |  WIT + sig, wimse-kem=enc          |
+  |  [, wimse-ticket-server]           |
+  |<-----------------------------------|
+  |                                    |
+  |     Export k_req, k_res,           |
+  |     session_id                     |
+  |                                    |
+  |  session request (HMAC)            |
+  |  session_id [, tickets]            |
+  |----------------------------------->|
+  |                                    |
+  |  session response (HMAC)           |
+  |  session_id [, tickets]            |
+  |<-----------------------------------|
+~~~
+{: title="Session establishment (informative)" #fig-session}
+
 
 # Handshake {#handshake}
 
