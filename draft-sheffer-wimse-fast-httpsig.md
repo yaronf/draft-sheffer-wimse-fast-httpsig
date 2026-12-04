@@ -123,7 +123,8 @@ The mandatory ciphersuite is:
 
 On the wire, that triple is the six-octet sequence
 `I2OSP(kem_id, 2) || I2OSP(kdf_id, 2) || I2OSP(aead_id, 2)`
-({{Section 4 of RFC9180}}, big-endian).
+({{Section 4 of RFC9180}}, big-endian) and is identified in this document as
+`wimse-kem-suite`.
 Other ciphersuites are not defined by this document; the parameters below are designed so a
 later document can add them without changing message layout.
 
@@ -166,8 +167,8 @@ For the mandatory suite, that validation is {{Section 7.1.4 of RFC9180}}.
 
 The handshake request MUST include the signature parameters:
 
-* `wimse-kem-suite`: Byte Sequence; MUST be the six octets
-  `0x00 0x10 0x00 0x01 0xFF 0xFF`.
+* `wimse-kem-suite`: Byte Sequence; MUST be the six-octet wire value of the
+  mandatory ciphersuite (`0x00 0x10 0x00 0x01 0xFF 0xFF`).
 * `wimse-kem`: Byte Sequence; the serialized recipient public key `pkR`.
 
 The handshake request MUST NOT include `wimse-ticket-client` or `wimse-ticket-server`.
