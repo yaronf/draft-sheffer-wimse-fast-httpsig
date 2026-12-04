@@ -5,8 +5,8 @@
 Workload Identity in Multi System Environments                Y. Sheffer
 Internet-Draft                                               Independent
 Intended status: Standards Track                              J. Salowey
-Expires: 27 May 2027                                  Palo Alto Networks
-                                                        23 November 2026
+Expires: 7 June 2027                                  Palo Alto Networks
+                                                         4 December 2026
 
 
                  Fast HTTP Message Signatures for WIMSE
@@ -56,7 +56,7 @@ Status of This Memo
    time.  It is inappropriate to use Internet-Drafts as reference
    material or to cite them other than as "work in progress."
 
-   This Internet-Draft will expire on 27 May 2027.
+   This Internet-Draft will expire on 7 June 2027.
 
 Copyright Notice
 
@@ -78,8 +78,8 @@ Table of Contents
    2.  Conventions and Definitions
    3.  Overview
    4.  Handshake
-     4.1.  Key Agreement
-   5.  Key Derivation
+     4.1.  Key Establishment
+   5.  Key Export
    6.  Session Messages
    7.  Session Lifetime
    8.  Tickets
@@ -112,15 +112,15 @@ Table of Contents
 
    This document defines an optional extension of that profile.  The
    peers run one WIT-authenticated request/response exchange that also
-   performs an ephemeral key agreement.  Later messages in the same
+   performs an ephemeral key establishment.  Later messages in the same
    session are authenticated with HTTP Message Signatures [RFC9421]
-   using hmac-sha256 and a transcript-derived session identifier,
-   optionally with compact tickets.  The WIT is omitted from those
-   messages.
+   using hmac-sha256 and an HPKE-exported session identifier, optionally
+   with compact tickets.  The WIT is omitted from those messages.
 
    Goals:
 
-   *  Amortize WIT carriage over many calls between the same workloads.
+   *  Amortize WIT carriage and asymmetric signature and verification
+      over many calls between the same workloads.
 
    *  Extend the base profile; remain verifiable across TLS-terminating
       intermediaries, as in the base profile.
@@ -142,20 +142,22 @@ Table of Contents
 3.  Overview
 
    A session begins with one handshake request and its handshake
-   response, both signed under the base profile.  The peers run an
-   ephemeral HPKE DHKEM [RFC9180]: the client sends a fresh KEM public
-   value, and the server returns a KEM ciphertext, both as opaque wimse-
-   kem byte sequences.  Both sides derive two MAC keys (one per
-   direction) and a session identifier using HKDF [RFC5869].  The server
-   MAY issue an opaque ticket on the handshake response.  The client MAY
-   issue an opaque ticket on its first session request, after key
-   derivation; see Section 8.  The client confirms possession of the
-   derived keys by MACing its next request.  Further requests and
-   responses use hmac-sha256 and carry the session identifier; when
-   tickets were issued, they carry those ticket parameters as well.
-   There is no session rehandshake: when the session ends, the peers
-   start a new handshake.  A pair of workloads MAY hold concurrent
-   sessions; the session identifier distinguishes them.
+   response, both signed under the base profile.  The peers run HPKE
+   [RFC9180] in Base mode and use only the Export interface: the client
+   is the HPKE recipient and sends an ephemeral recipient public key;
+   the server is the HPKE sender and returns the encapsulated key enc.
+   Both values are opaque wimse-kem byte sequences.  Both sides export
+   two MAC keys (one per direction) and a session identifier from the
+   HPKE context.  The server MAY issue an opaque ticket on the handshake
+   response.  The client MAY issue an opaque ticket on its first session
+   request, after key export; see Section 8.  The client confirms
+   possession of the exported keys by MACing its next request.  Further
+   requests and responses use hmac-sha256 and carry the session
+   identifier; when tickets were issued, they carry those ticket
+   parameters as well.  There is no session rehandshake: when the
+   session ends, the peers start a new handshake.  A pair of workloads
+   MAY hold concurrent sessions; the session identifier distinguishes
+   them.
 
 4.  Handshake
 
@@ -165,48 +167,89 @@ Table of Contents
    signed.  Clients that require this extension MUST include wimse-sign-
    response on the handshake request.
 
-4.1.  Key Agreement
+4.1.  Key Establishment
 
-   The mandatory KEM suite is DHKEM(P-256, HKDF-SHA256) as defined in
-   [RFC9180].  The suite identifier on the wire is the string dhkem-
-   p256-hkdf-sha256.  Other suites are not defined by this document; the
-   parameters below are designed so a later document can add them
-   without changing message layout.
+   The handshake uses HPKE [RFC9180] in Base mode (Section 5.1.1 of
+   [RFC9180]) and obtains session secrets only through the Export
+   interface (Section 5.3 of [RFC9180]).
 
-   The handshake uses one DHKEM operation with a fresh key pair on each
-   side (Section 4.1 of [RFC9180]).  In HPKE/DHKEM terms the client is
-   the recipient and the server encapsulates to the client's public key:
+   An HPKE ciphersuite is the triple (kem_id, kdf_id, aead_id) of two-
+   octet identifiers from [RFC9180].  The mandatory ciphersuite is:
 
-   *  The client generates an ephemeral P-256 recipient key pair (skR,
-      pkR).
+   *  kem_id = 0x0010 (DHKEM(P-256, HKDF-SHA256)),
 
-   *  The server runs Encap(pkR), which generates an ephemeral key pair
-      (skE, pkE) and returns (shared_secret, enc) with enc =
-      SerializePublicKey(pkE).
+   *  kdf_id = 0x0001 (HKDF-SHA256),
 
-   *  The client runs Decap(enc, skR) and obtains the same
-      shared_secret.
+   *  aead_id = 0xFFFF (Export-Only) (Section 7.3 of [RFC9180]).
 
-   For this suite, SerializePublicKey is the uncompressed SEC 1 [SECG1]
-   point encoding (0x04 || X || Y, 65 octets).  Both pkR and enc use
-   that encoding.  Peers MUST validate KEM public-key inputs as required
-   for DHKEM(P-256, HKDF-SHA256) in Section 7.1.4 of [RFC9180] before
-   Encap or Decap.
+   On the wire, that triple is the six-octet sequence I2OSP(kem_id,
+   2) || I2OSP(kdf_id, 2) || I2OSP(aead_id, 2) (Section 4 of [RFC9180],
+   big-endian) and is identified in this document as wimse-kem-suite.
+   Other ciphersuites are not defined by this document; the parameters
+   below are designed so a later document can add them without changing
+   message layout.
+
+   Both sides use the same HPKE info value:
+
+   info = "wimse-httpsig-session" || 0x00 ||
+          suite || 0x00 ||
+          req_nonce || 0x00 || resp_nonce || 0x00 ||
+          SHA-256(client_WIT) ||
+          SHA-256(server_WIT)
+
+   where:
+
+   *  suite is the six-octet ciphersuite value from wimse-kem-suite.
+
+   *  req_nonce / resp_nonce are the parsed handshake nonce values
+      (Section 2.3 of [RFC9421]) as UTF-8 octets and without the
+      surrounding quotes.
+
+   *  client_WIT / server_WIT are the handshake request and response
+      Workload-Identity-Token header field values (JWTs), as ASCII
+      octets.
+
+   *  SHA-256(...) denotes the 32-octet SHA-256 hash of those octets.
+
+   The server constructs info when creating the handshake response (it
+   chooses resp_nonce and knows both WIT values).  The client constructs
+   the same info after receiving that response.
+
+   The client is the HPKE recipient and the server is the HPKE sender:
+
+   *  The client runs GenerateKeyPair() and obtains a recipient key pair
+      (skR, pkR).
+
+   *  When generating the handshake response, the server runs
+      SetupBaseS(pkR, info), which returns (enc, context_S).
+
+   *  After receiving that response, the client runs SetupBaseR(enc,
+      skR, info) and obtains context_R.
+
+   *  Both sides export session secrets from their context as specified
+      in Section 5.
+
+   Public keys and enc are encoded as specified by the selected HPKE
+   KEM.  Peers MUST validate KEM public-key inputs as required by the
+   selected HPKE KEM before SetupBaseS or SetupBaseR.  For the mandatory
+   suite, that validation is Section 7.1.4 of [RFC9180].
 
    The handshake request MUST include the signature parameters:
 
-   *  wimse-kem-suite: String; MUST be dhkem-p256-hkdf-sha256.
+   *  wimse-kem-suite: Byte Sequence; MUST be the six-octet wire value
+      of the mandatory ciphersuite (0x00 0x10 0x00 0x01 0xFF 0xFF).
 
-   *  wimse-kem: Byte Sequence; SerializePublicKey(pkR).
+   *  wimse-kem: Byte Sequence; the serialized recipient public key pkR.
 
    The handshake request MUST NOT include wimse-ticket-client or wimse-
    ticket-server.
 
    The handshake response MUST include:
 
-   *  wimse-kem-suite: String; MUST equal the request's suite.
+   *  wimse-kem-suite: Byte Sequence; MUST equal the request's wimse-
+      kem-suite.
 
-   *  wimse-kem: Byte Sequence; enc from Encap(pkR).
+   *  wimse-kem: Byte Sequence; enc from SetupBaseS(pkR, info).
 
    The handshake response MAY also include wimse-ticket-server; see
    Section 8.  The handshake response MUST NOT include wimse-ticket-
@@ -214,43 +257,30 @@ Table of Contents
 
    Those parameters are covered by @signature-params as usual for
    [RFC9421].  The private key associated with the WIT is used only to
-   sign.  It MUST NOT be used as a KEM key.
+   sign.  It MUST NOT be used as an HPKE recipient key.
 
-5.  Key Derivation
+5.  Key Export
 
-   Both sides compute:
+   Both sides export MAC keys and a session identifier from the HPKE
+   context established in Section 4:
 
-   PRK = HKDF-Extract(salt=32 zero octets, IKM=shared_secret)
-   info = "wimse-httpsig-session" || 0x00 ||
-          suite || 0x00 ||
-          req_nonce || 0x00 || resp_nonce || 0x00 ||
-          SHA-256(client_WIT) ||
-          SHA-256(server_WIT)
-   OKM = HKDF-Expand(PRK, info, 80)
+   OKM = Context.Export("session-keys", 80)
    k_req = OKM[0..31]
    k_res = OKM[32..63]
    session_id = OKM[64..79]
 
    where:
 
-   *  shared_secret is the DHKEM output of Encap / Decap from Section 4.
+   *  Context is context_S on the server and context_R on the client.
 
-   *  suite is the ASCII suite identifier.
-
-   *  req_nonce / resp_nonce are the parsed handshake nonce values
-      (Section 2.3 of [RFC9421]) as ASCII octets and without the
-      surrounding quotes.
-
-   *  client_WIT / server_WIT are the handshake request and response
-      Workload-Identity-Token header field values (compact JWS
-      serialization), as ASCII octets.
-
-   *  SHA-256(...) denotes the 32-octet SHA-256 hash of those octets.
+   *  Context.Export is the HPKE secret export interface (Section 5.3 of
+      [RFC9180]) with exporter_context equal to the ASCII string
+      session-keys.
 
    k_req MACs session requests. k_res MACs session responses. session_id
    is the session identifier carried as wimse-session-id in Section 6.
-   Both peers compute it from the handshake transcript; it is not sent
-   on the handshake.
+   Both peers compute it from the HPKE export; it is not sent on the
+   handshake.
 
 6.  Session Messages
 
@@ -267,7 +297,7 @@ Table of Contents
    *  MUST use the HTTP Message Signatures algorithm hmac-sha256.
 
    *  MUST include wimse-session-id: Byte Sequence; the session_id value
-      computed in Section 5.
+      exported in Section 5.
 
    *  Ticket parameters follow Section 8: wimse-ticket-server when
       established on the handshake response; wimse-ticket-client when
@@ -317,7 +347,7 @@ Table of Contents
 
    Tickets are optional per session and issuer-specific. wimse-session-
    id identifies the session on the wire in Section 6; its value is
-   computed in Section 5.  A peer that keeps session keys in local (or
+   exported in Section 5.  A peer that keeps session keys in local (or
    shared) state keyed by session_id MAY omit its ticket.  A ticket is
    useful when a replica of that issuer must recover session keys
    without that shared state.
@@ -332,15 +362,14 @@ Table of Contents
       deployment opens it.
 
    Issuance happens only after the issuer can populate the ticket with
-   the derived MAC keys (Section 5) and session_exp (Section 7):
+   the exported MAC keys (Section 5) and session_exp (Section 7):
 
    *  The server MAY include wimse-ticket-server on the handshake
       response.
 
    *  The client MUST NOT include wimse-ticket-client on the handshake
       request.  The client MAY include wimse-ticket-client on a session
-      request after key derivation (typically the first session
-      request).
+      request after key export (typically the first session request).
 
    *  Once wimse-ticket-server has been established, session requests
       and responses MUST echo that same value and MUST NOT change it for
@@ -383,9 +412,7 @@ Table of Contents
 
    *  wimse-aud,
 
-   *  session_exp,
-
-   *  KEM suite identifier.
+   *  session_exp.
 
    A recipient that uses a ticket to obtain keys MUST reject it if the
    ticket cannot be decoded or authenticated under current local policy.
@@ -417,15 +444,15 @@ Table of Contents
 
    GET /gimme-ice-cream?flavor=vanilla HTTP/1.1
    Host: svcb.example.com
-   Signature: sig1=:p7oS3Td9gTinkj4XCJDCz7M7aMOD4+aRLMeUeDoiY2ZkSb+VHA/\
-   wawG/zlTr5YiHRq/ekyxeERP8eUH+5HydBA==:
+   Signature: sig1=:JOn518Mhsejiz1cPgRTeZKBh9Bxz8sBCcgOFSsuVdP9HGhzMhXc\
+   ULvQKLibB1KWH8CzlDyjEcY7bT6ahzv8CDw==:
    Signature-Input: sig1=("@method" "@path" "@query" "workload-identity\
-   -token");created=1794941027;expires=1794941327;nonce="fast1111";tag=\
+   -token");created=1795603147;expires=1795603447;nonce="fast1111";tag=\
    "wimse-workload-to-workload";wimse-aud="https://svcb.example.com/gim\
-   me-ice-cream";wimse-sign-response;wimse-kem-suite="dhkem-p256-hkdf-s\
-   ha256";wimse-kem=:BLLf3h1WNjsWaRioviU0O99RizytP1LkIDREgPMHR7YSgZVlHL\
-   jv/QEPNHyEZHbnUKumy75h1rpl/KK4lWrewrk=:
-   Workload-Identity-Token: eyJhbGciOiJFZDI1NTE5...2tNmrxF3IXCQ
+   me-ice-cream";wimse-sign-response;wimse-kem-suite=:ABAAAf//:;wimse-k\
+   em=:BNng0D1r4QDiAWMpfBv/eke12bfkhBfxm9BRPu92AMgO97ZA4/kP+bvRMvxraSf/\
+   dTuymVSnpKN5ji6UMe3QnSg=:
+   Workload-Identity-Token: eyJhbGciOiJFZDI1NTE5...-B1ORziWHAAw
 
                         Figure 1: Handshake Request
 
@@ -436,16 +463,16 @@ Table of Contents
    Content-Digest: sha-256=:uJC3qmCc7n6/6w4N2I0vAfj1cd/hTOAhxLEYXmPbNno\
    =:
    Content-Type: text/plain
-   Signature: sig1=:55FpeyDgpPR9ph2b2jRxyszuQMArVOqScllpf6HkTxREmA4LUeg\
-   GxDbPm1NqMGuEzrrxsZ7q5IZqyoCw6JIlCQ==:
+   Signature: sig1=:hnHaKv7YNbiYEfMu2VwE2T6371K+Vi7FUmnnj/e5dbhPradNcv7\
+   ybQRCppmS1wZrom6lCWzWmfUV3t9RXbWKAA==:
    Signature-Input: sig1=("@status" "workload-identity-token" "content-\
    type" "content-digest" "@method";req "@path";req "@query";req);creat\
-   ed=1794941027;expires=1794941329;nonce="fast2222";tag="wimse-workloa\
-   d-to-workload";wimse-req-nonce="fast1111";wimse-kem-suite="dhkem-p25\
-   6-hkdf-sha256";wimse-kem=:BDrUPCnWqLE+8/98HiKD77vwZ9ZcAi6VgMcLwwoMkA\
-   1ClhYvE4EAfK5sBeUe5t57gzhhow049rnqeG6z4NGaKU8=:;wimse-ticket-server=\
-   :dGlja2V0...GxwdHg==:
-   Workload-Identity-Token: eyJhbGciOiJFZDI1NTE5...i9i7E0U1OPBg
+   ed=1795603147;expires=1795603449;nonce="fast2222";tag="wimse-workloa\
+   d-to-workload";wimse-req-nonce="fast1111";wimse-kem-suite=:ABAAAf//:\
+   ;wimse-kem=:BHkeeUK2/Sg60GbqQ7oXriDu85CR49sYkPqRH7F+s4tTDruB0H648/hR\
+   abnMqVt9x2tPCa1R7/ktrmh3Ck4T3SM=:;wimse-ticket-server=:dGlja2V0...Gx\
+   wdHg==:
+   Workload-Identity-Token: eyJhbGciOiJFZDI1NTE5...EaAJDeFQ75CA
 
    No ice cream today.
 
@@ -455,11 +482,11 @@ Table of Contents
 
    GET /gimme-ice-cream?flavor=vanilla HTTP/1.1
    Host: svcb.example.com
-   Signature: sig1=:6UrEyIkdSu3mGefzuiP7ew1mhNWMSsWiKh/7BTXz5AM=:
-   Signature-Input: sig1=("@method" "@path" "@query");created=179494102\
-   7;expires=1794941327;nonce="fast3333";alg="hmac-sha256";tag="wimse-h\
+   Signature: sig1=:BOzmD0gP96FOq1+qdZrAi5kurV5qXIzcvURse1G6DN4=:
+   Signature-Input: sig1=("@method" "@path" "@query");created=179560314\
+   7;expires=1795603447;nonce="fast3333";alg="hmac-sha256";tag="wimse-h\
    ttpsig-session";wimse-aud="https://svcb.example.com/gimme-ice-cream"\
-   ;wimse-sign-response;wimse-session-id=:eGohVfXyyecoTaWunpim4Q==:;wim\
+   ;wimse-sign-response;wimse-session-id=:C1rrnxDm3kFUpk7AKgeNBQ==:;wim\
    se-ticket-server=:dGlja2V0...GxwdHg==:;wimse-ticket-client=:dGlja2V0\
    ...SktMTU4=:
 
@@ -472,11 +499,11 @@ Table of Contents
    Content-Digest: sha-256=:uJC3qmCc7n6/6w4N2I0vAfj1cd/hTOAhxLEYXmPbNno\
    =:
    Content-Type: text/plain
-   Signature: sig1=:b8mYcKatqaRfb225bJBKDBw8/vzEiEVO9wuYov+hJzk=:
+   Signature: sig1=:Lu1VoaYruP5CIyRR+RQmoBrxBKULTQINw6JrWGoJksA=:
    Signature-Input: sig1=("@status" "content-type" "content-digest" "@m\
-   ethod";req "@path";req "@query";req);created=1794941027;expires=1794\
-   941327;nonce="fast4444";alg="hmac-sha256";tag="wimse-httpsig-session\
-   ";wimse-req-nonce="fast3333";wimse-session-id=:eGohVfXyyecoTaWunpim4\
+   ethod";req "@path";req "@query";req);created=1795603147;expires=1795\
+   603447;nonce="fast4444";alg="hmac-sha256";tag="wimse-httpsig-session\
+   ";wimse-req-nonce="fast3333";wimse-session-id=:C1rrnxDm3kFUpk7AKgeNB\
    Q==:;wimse-ticket-server=:dGlja2V0...GxwdHg==:;wimse-ticket-client=:\
    dGlja2V0...SktMTU4=:
 
@@ -489,14 +516,21 @@ Table of Contents
    The base profile's considerations in [I-D.ietf-wimse-http-signature]
    apply to the handshake.
 
-   An attacker that breaks P-256 ECDH for a recorded handshake can forge
-   session MACs until session_exp; see Section 7.  Authentication of the
-   handshake itself remains the WIT signature algorithms (ES256,
+   An attacker that breaks the HPKE KEM for a recorded handshake can
+   forge session MACs until session_exp; see Section 7.  Authentication
+   of the handshake itself remains the WIT signature algorithms (ES256,
    Ed25519, and others allowed by [I-D.ietf-wimse-workload-creds]).
-   Those algorithms are not post-quantum.  This document's suite
-   identifier and opaque wimse-kem layout are intended so a future KEM
-   can harden the session secret without changing the message pattern;
-   that does not by itself make workload authentication post-quantum.
+   Those algorithms are not post-quantum.  This document's HPKE
+   ciphersuite codepoints and opaque wimse-kem layout are intended so a
+   future HPKE KEM can harden the exported session secret without
+   changing the message pattern; that does not by itself make workload
+   authentication post-quantum.
+
+   HPKE export secrets are determined by the HPKE context.  A replayed
+   enc with the same info yields the same exported keys (Section 5.3 of
+   [RFC9180]).  The WIT-signed handshake and its nonce values bind that
+   context to a single authenticated exchange; session-message nonce
+   values still apply as in the base profile.
 
    The first session request is the client's key-confirmation message.
    A peer that sees only the handshake response may not hold k_req.
@@ -520,10 +554,10 @@ Table of Contents
    to speak in the session is carried by the MAC keys and wimse-session-
    id until session_exp; see Section 7.
 
-   session_id is derived from the same PRK as the MAC keys but is
-   carried in cleartext.  It identifies the session; it is not a secret
-   authenticator.  Possession of session_id alone does not allow forging
-   session MACs.
+   session_id is taken from the same Export output as the MAC keys but
+   is carried in cleartext.  It identifies the session; it is not a
+   secret authenticator.  Possession of session_id alone does not allow
+   forging session MACs.
 
    Replay of session messages is unchanged from the base profile: nonce
    and optional replay caches help, and caches that are not shared
@@ -548,8 +582,8 @@ Table of Contents
 
    *  Name: wimse-kem-suite
 
-   *  Description: String; KEM suite identifier for a WIMSE fast HTTP
-      signature handshake.
+   *  Description: Byte Sequence; HPKE ciphersuite kem_id || kdf_id ||
+      aead_id for a WIMSE fast HTTP signature handshake.
 
    *  Reference: RFC XXX, Section 4.
 
@@ -557,8 +591,8 @@ Table of Contents
 
    *  Name: wimse-kem
 
-   *  Description: Byte Sequence; ephemeral KEM public share for a WIMSE
-      fast HTTP signature handshake.
+   *  Description: Byte Sequence; HPKE recipient public key on the
+      handshake request, or HPKE enc on the handshake response.
 
    *  Reference: RFC XXX, Section 4.
 
@@ -566,8 +600,8 @@ Table of Contents
 
    *  Name: wimse-session-id
 
-   *  Description: Byte Sequence; transcript-derived session identifier
-      for WIMSE fast HTTP signature session messages.
+   *  Description: Byte Sequence; HPKE-exported session identifier for
+      WIMSE fast HTTP signature session messages.
 
    *  Reference: RFC XXX, Section 5, Section 6.
 
@@ -577,7 +611,7 @@ Table of Contents
 
    *  Description: Byte Sequence; optional opaque client-issued session
       ticket for WIMSE fast HTTP signature session messages (issued
-      after key derivation).
+      after key export).
 
    *  Reference: RFC XXX, Section 8.
 
@@ -624,11 +658,6 @@ Table of Contents
               DOI 10.17487/RFC2119, March 1997,
               <https://www.rfc-editor.org/rfc/rfc2119>.
 
-   [RFC5869]  Krawczyk, H. and P. Eronen, "HMAC-based Extract-and-Expand
-              Key Derivation Function (HKDF)", RFC 5869,
-              DOI 10.17487/RFC5869, May 2010,
-              <https://www.rfc-editor.org/rfc/rfc5869>.
-
    [RFC8174]  Leiba, B., "Ambiguity of Uppercase vs Lowercase in RFC
               2119 Key Words", BCP 14, RFC 8174, DOI 10.17487/RFC8174,
               May 2017, <https://www.rfc-editor.org/rfc/rfc8174>.
@@ -656,10 +685,6 @@ Table of Contents
               <https://www.iana.org/assignments/http-message-signature/
               http-message-signature.xhtml#signature-metadata-
               parameters>.
-
-   [SECG1]    Standards for Efficient Cryptography Group, "SEC 1:
-              Elliptic Curve Cryptography", 2009,
-              <https://www.secg.org/sec1-v2.pdf>.
 
 Appendix A.  Document History
 

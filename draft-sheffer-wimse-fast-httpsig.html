@@ -23,17 +23,17 @@ later requests and responses between the same workloads without the WIT.
 <!-- Generator version information:
   xml2rfc 3.35.0
     Python 3.14.10
-    ConfigArgParse 1.10.1
+    ConfigArgParse 1.10.2
     google-i18n-address 3.1.1
     intervaltree 3.2.1
     Jinja2 3.1.6
-    lxml 6.1.1
+    lxml 6.2.1
     natsort 8.4.0
-    platformdirs 4.14.7
+    platformdirs 4.14.9
     pycountry 24.6.1
-    PyYAML 6.0.3
-    requests 2.33.1
-    wcwidth 0.9.4
+    PyYAML 6.0.4
+    requests 2.34.2
+    wcwidth 0.9.6
 -->
 <link href="draft-sheffer-wimse-fast-httpsig.xml" rel="alternate" type="application/rfc+xml">
 <link href="#copyright" rel="license">
@@ -1049,11 +1049,11 @@ svg {
 <thead><tr>
 <td class="left">Internet-Draft</td>
 <td class="center">WIMSE Fast HTTPSig</td>
-<td class="right">November 2026</td>
+<td class="right">December 2026</td>
 </tr></thead>
 <tfoot><tr>
 <td class="left">Sheffer &amp; Salowey</td>
-<td class="center">Expires 27 May 2027</td>
+<td class="center">Expires 7 June 2027</td>
 <td class="right">[Page]</td>
 </tr></tfoot>
 </table>
@@ -1066,12 +1066,12 @@ svg {
 <dd class="internet-draft">draft-sheffer-wimse-fast-httpsig-latest</dd>
 <dt class="label-published">Published:</dt>
 <dd class="published">
-<time datetime="2026-11-23" class="published">23 November 2026</time>
+<time datetime="2026-12-04" class="published">4 December 2026</time>
     </dd>
 <dt class="label-intended-status">Intended Status:</dt>
 <dd class="intended-status">Standards Track</dd>
 <dt class="label-expires">Expires:</dt>
-<dd class="expires"><time datetime="2027-05-27">27 May 2027</time></dd>
+<dd class="expires"><time datetime="2027-06-07">7 June 2027</time></dd>
 <dt class="label-authors">Authors:</dt>
 <dd class="authors">
 <div class="author">
@@ -1130,7 +1130,7 @@ later requests and responses between the same workloads without the WIT.<a href=
         time. It is inappropriate to use Internet-Drafts as reference
         material or to cite them other than as "work in progress."<a href="#section-boilerplate.1-3" class="pilcrow">¶</a></p>
 <p id="section-boilerplate.1-4">
-        This Internet-Draft will expire on 27 May 2027.<a href="#section-boilerplate.1-4" class="pilcrow">¶</a></p>
+        This Internet-Draft will expire on 7 June 2027.<a href="#section-boilerplate.1-4" class="pilcrow">¶</a></p>
 </section>
 </div>
 <div id="copyright">
@@ -1172,12 +1172,12 @@ later requests and responses between the same workloads without the WIT.<a href=
             <p id="section-toc.1-1.4.1"><a href="#section-4" class="auto internal xref">4</a>.  <a href="#name-handshake" class="internal xref">Handshake</a></p>
 <ul class="compact toc ulBare ulEmpty">
 <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.4.2.1">
-                <p id="section-toc.1-1.4.2.1.1"><a href="#section-4.1" class="auto internal xref">4.1</a>.  <a href="#name-key-agreement" class="internal xref">Key Agreement</a></p>
+                <p id="section-toc.1-1.4.2.1.1"><a href="#section-4.1" class="auto internal xref">4.1</a>.  <a href="#name-key-establishment" class="internal xref">Key Establishment</a></p>
 </li>
             </ul>
 </li>
           <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.5">
-            <p id="section-toc.1-1.5.1"><a href="#section-5" class="auto internal xref">5</a>.  <a href="#name-key-derivation" class="internal xref">Key Derivation</a></p>
+            <p id="section-toc.1-1.5.1"><a href="#section-5" class="auto internal xref">5</a>.  <a href="#name-key-export" class="internal xref">Key Export</a></p>
 </li>
           <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.6">
             <p id="section-toc.1-1.6.1"><a href="#section-6" class="auto internal xref">6</a>.  <a href="#name-session-messages" class="internal xref">Session Messages</a></p>
@@ -1265,15 +1265,16 @@ The WIT is large relative to typical service requests.
 Asymmetric verification is secondary to that byte and parsing cost.<a href="#section-1-1" class="pilcrow">¶</a></p>
 <p id="section-1-2">This document defines an optional extension of that profile.
 The peers run one WIT-authenticated request/response exchange that also
-performs an ephemeral key agreement.
+performs an ephemeral key establishment.
 Later messages in the same session are authenticated with HTTP Message Signatures
-<span>[<a href="#RFC9421" class="cite xref">RFC9421</a>]</span> using <code>hmac-sha256</code> and a transcript-derived session identifier,
+<span>[<a href="#RFC9421" class="cite xref">RFC9421</a>]</span> using <code>hmac-sha256</code> and an HPKE-exported session identifier,
 optionally with compact tickets.
 The WIT is omitted from those messages.<a href="#section-1-2" class="pilcrow">¶</a></p>
 <p id="section-1-3">Goals:<a href="#section-1-3" class="pilcrow">¶</a></p>
 <ul class="normal">
 <li class="normal" id="section-1-4.1">
-          <p id="section-1-4.1.1">Amortize WIT carriage over many calls between the same workloads.<a href="#section-1-4.1.1" class="pilcrow">¶</a></p>
+          <p id="section-1-4.1.1">Amortize WIT carriage and asymmetric signature and verification over many
+calls between the same workloads.<a href="#section-1-4.1.1" class="pilcrow">¶</a></p>
 </li>
         <li class="normal" id="section-1-4.2">
           <p id="section-1-4.2.1">Extend the base profile; remain verifiable across TLS-terminating intermediaries, as in the base profile.<a href="#section-1-4.2.1" class="pilcrow">¶</a></p>
@@ -1303,14 +1304,16 @@ appear in all capitals, as shown here.<a href="#section-2-2" class="pilcrow">¶<
       </h2>
 <p id="section-3-1">A session begins with one handshake request and its handshake response,
 both signed under the base profile.
-The peers run an ephemeral HPKE DHKEM <span>[<a href="#RFC9180" class="cite xref">RFC9180</a>]</span>: the client sends a fresh KEM
-public value, and the server returns a KEM ciphertext, both as opaque <code>wimse-kem</code>
-byte sequences.
-Both sides derive two MAC keys (one per direction) and a session identifier using HKDF <span>[<a href="#RFC5869" class="cite xref">RFC5869</a>]</span>.
+The peers run HPKE <span>[<a href="#RFC9180" class="cite xref">RFC9180</a>]</span> in Base mode and use only the Export interface:
+the client is the HPKE recipient and sends an ephemeral recipient public key;
+the server is the HPKE sender and returns the encapsulated key <code>enc</code>.
+Both values are opaque <code>wimse-kem</code> byte sequences.
+Both sides export two MAC keys (one per direction) and a session identifier from
+the HPKE context.
 The server <span class="bcp14">MAY</span> issue an opaque ticket on the handshake response.
-The client <span class="bcp14">MAY</span> issue an opaque ticket on its first session request, after key derivation;
+The client <span class="bcp14">MAY</span> issue an opaque ticket on its first session request, after key export;
 see <a href="#ticket" class="auto internal xref">Section 8</a>.
-The client confirms possession of the derived keys by MACing its next request.
+The client confirms possession of the exported keys by MACing its next request.
 Further requests and responses use <code>hmac-sha256</code> and carry the session identifier;
 when tickets were issued, they carry those ticket parameters as well.
 There is no session rehandshake: when the session ends, the peers start a new handshake.
@@ -1326,79 +1329,124 @@ A pair of workloads <span class="bcp14">MAY</span> hold concurrent sessions; the
 including WIT validation and the <code>wimse-workload-to-workload</code> tag.
 The handshake response <span class="bcp14">MUST</span> be signed.
 Clients that require this extension <span class="bcp14">MUST</span> include <code>wimse-sign-response</code> on the handshake request.<a href="#section-4-1" class="pilcrow">¶</a></p>
-<div id="key-agreement">
+<div id="key-establishment">
 <section id="section-4.1">
-        <h3 id="name-key-agreement">
-<a href="#section-4.1" class="section-number selfRef">4.1. </a><a href="#name-key-agreement" class="section-name selfRef">Key Agreement</a>
+        <h3 id="name-key-establishment">
+<a href="#section-4.1" class="section-number selfRef">4.1. </a><a href="#name-key-establishment" class="section-name selfRef">Key Establishment</a>
         </h3>
-<p id="section-4.1-1">The mandatory KEM suite is DHKEM(P-256, HKDF-SHA256) as defined in <span>[<a href="#RFC9180" class="cite xref">RFC9180</a>]</span>.
-The suite identifier on the wire is the string <code>dhkem-p256-hkdf-sha256</code>.
-Other suites are not defined by this document; the parameters below are designed so a later
-document can add them without changing message layout.<a href="#section-4.1-1" class="pilcrow">¶</a></p>
-<p id="section-4.1-2">The handshake uses one DHKEM operation with a fresh key pair on each side
-(<span><a href="https://rfc-editor.org/rfc/rfc9180#section-4.1" class="relref">Section 4.1</a> of [<a href="#RFC9180" class="cite xref">RFC9180</a>]</span>).
-In HPKE/DHKEM terms the client is the recipient and the server encapsulates to the
-client's public key:<a href="#section-4.1-2" class="pilcrow">¶</a></p>
+<p id="section-4.1-1">The handshake uses HPKE <span>[<a href="#RFC9180" class="cite xref">RFC9180</a>]</span> in Base mode
+(<span><a href="https://rfc-editor.org/rfc/rfc9180#section-5.1.1" class="relref">Section 5.1.1</a> of [<a href="#RFC9180" class="cite xref">RFC9180</a>]</span>) and obtains session secrets only through the Export
+interface (<span><a href="https://rfc-editor.org/rfc/rfc9180#section-5.3" class="relref">Section 5.3</a> of [<a href="#RFC9180" class="cite xref">RFC9180</a>]</span>).<a href="#section-4.1-1" class="pilcrow">¶</a></p>
+<p id="section-4.1-2">An HPKE ciphersuite is the triple <code>(kem_id, kdf_id, aead_id)</code> of two-octet identifiers
+from <span>[<a href="#RFC9180" class="cite xref">RFC9180</a>]</span>.
+The mandatory ciphersuite is:<a href="#section-4.1-2" class="pilcrow">¶</a></p>
 <ul class="normal">
 <li class="normal" id="section-4.1-3.1">
-            <p id="section-4.1-3.1.1">The client generates an ephemeral P-256 recipient key pair <code>(skR, pkR)</code>.<a href="#section-4.1-3.1.1" class="pilcrow">¶</a></p>
+            <p id="section-4.1-3.1.1"><code>kem_id</code> = <code>0x0010</code> (DHKEM(P-256, HKDF-SHA256)),<a href="#section-4.1-3.1.1" class="pilcrow">¶</a></p>
 </li>
           <li class="normal" id="section-4.1-3.2">
-            <p id="section-4.1-3.2.1">The server runs <code>Encap(pkR)</code>, which generates an ephemeral key pair <code>(skE, pkE)</code>
-and returns <code>(shared_secret, enc)</code> with <code>enc = SerializePublicKey(pkE)</code>.<a href="#section-4.1-3.2.1" class="pilcrow">¶</a></p>
+            <p id="section-4.1-3.2.1"><code>kdf_id</code> = <code>0x0001</code> (HKDF-SHA256),<a href="#section-4.1-3.2.1" class="pilcrow">¶</a></p>
 </li>
           <li class="normal" id="section-4.1-3.3">
-            <p id="section-4.1-3.3.1">The client runs <code>Decap(enc, skR)</code> and obtains the same <code>shared_secret</code>.<a href="#section-4.1-3.3.1" class="pilcrow">¶</a></p>
+            <p id="section-4.1-3.3.1"><code>aead_id</code> = <code>0xFFFF</code> (Export-Only) (<span><a href="https://rfc-editor.org/rfc/rfc9180#section-7.3" class="relref">Section 7.3</a> of [<a href="#RFC9180" class="cite xref">RFC9180</a>]</span>).<a href="#section-4.1-3.3.1" class="pilcrow">¶</a></p>
 </li>
         </ul>
-<p id="section-4.1-4">For this suite, <code>SerializePublicKey</code> is the uncompressed SEC 1 <span>[<a href="#SECG1" class="cite xref">SECG1</a>]</span> point encoding
-(<code>0x04 || X || Y</code>, 65 octets).
-Both <code>pkR</code> and <code>enc</code> use that encoding.
-Peers <span class="bcp14">MUST</span> validate KEM public-key inputs as required for DHKEM(P-256, HKDF-SHA256) in
-<span><a href="https://rfc-editor.org/rfc/rfc9180#section-7.1.4" class="relref">Section 7.1.4</a> of [<a href="#RFC9180" class="cite xref">RFC9180</a>]</span> before <code>Encap</code> or <code>Decap</code>.<a href="#section-4.1-4" class="pilcrow">¶</a></p>
-<p id="section-4.1-5">The handshake request <span class="bcp14">MUST</span> include the signature parameters:<a href="#section-4.1-5" class="pilcrow">¶</a></p>
+<p id="section-4.1-4">On the wire, that triple is the six-octet sequence
+<code>I2OSP(kem_id, 2) || I2OSP(kdf_id, 2) || I2OSP(aead_id, 2)</code>
+(<span><a href="https://rfc-editor.org/rfc/rfc9180#section-4" class="relref">Section 4</a> of [<a href="#RFC9180" class="cite xref">RFC9180</a>]</span>, big-endian) and is identified in this document as
+<code>wimse-kem-suite</code>.
+Other ciphersuites are not defined by this document; the parameters below are designed so a
+later document can add them without changing message layout.<a href="#section-4.1-4" class="pilcrow">¶</a></p>
+<p id="section-4.1-5">Both sides use the same HPKE <code>info</code> value:<a href="#section-4.1-5" class="pilcrow">¶</a></p>
+<div class="alignLeft art-text artwork" id="section-4.1-6">
+<pre>
+info = "wimse-httpsig-session" || 0x00 ||
+       suite || 0x00 ||
+       req_nonce || 0x00 || resp_nonce || 0x00 ||
+       SHA-256(client_WIT) ||
+       SHA-256(server_WIT)
+</pre><a href="#section-4.1-6" class="pilcrow">¶</a>
+</div>
+<p id="section-4.1-7">where:<a href="#section-4.1-7" class="pilcrow">¶</a></p>
 <ul class="normal">
-<li class="normal" id="section-4.1-6.1">
-            <p id="section-4.1-6.1.1"><code>wimse-kem-suite</code>: String; <span class="bcp14">MUST</span> be <code>dhkem-p256-hkdf-sha256</code>.<a href="#section-4.1-6.1.1" class="pilcrow">¶</a></p>
+<li class="normal" id="section-4.1-8.1">
+            <p id="section-4.1-8.1.1"><code>suite</code> is the six-octet ciphersuite value from <code>wimse-kem-suite</code>.<a href="#section-4.1-8.1.1" class="pilcrow">¶</a></p>
 </li>
-          <li class="normal" id="section-4.1-6.2">
-            <p id="section-4.1-6.2.1"><code>wimse-kem</code>: Byte Sequence; <code>SerializePublicKey(pkR)</code>.<a href="#section-4.1-6.2.1" class="pilcrow">¶</a></p>
+          <li class="normal" id="section-4.1-8.2">
+            <p id="section-4.1-8.2.1"><code>req_nonce</code> / <code>resp_nonce</code> are the parsed handshake <code>nonce</code> values
+(<span><a href="https://rfc-editor.org/rfc/rfc9421#section-2.3" class="relref">Section 2.3</a> of [<a href="#RFC9421" class="cite xref">RFC9421</a>]</span>) as UTF-8 octets and without the surrounding quotes.<a href="#section-4.1-8.2.1" class="pilcrow">¶</a></p>
+</li>
+          <li class="normal" id="section-4.1-8.3">
+            <p id="section-4.1-8.3.1"><code>client_WIT</code> / <code>server_WIT</code> are the handshake request and response
+<code>Workload-Identity-Token</code> header field values (JWTs), as ASCII octets.<a href="#section-4.1-8.3.1" class="pilcrow">¶</a></p>
+</li>
+          <li class="normal" id="section-4.1-8.4">
+            <p id="section-4.1-8.4.1"><code>SHA-256(...)</code> denotes the 32-octet SHA-256 hash of those octets.<a href="#section-4.1-8.4.1" class="pilcrow">¶</a></p>
 </li>
         </ul>
-<p id="section-4.1-7">The handshake request <span class="bcp14">MUST NOT</span> include <code>wimse-ticket-client</code> or <code>wimse-ticket-server</code>.<a href="#section-4.1-7" class="pilcrow">¶</a></p>
-<p id="section-4.1-8">The handshake response <span class="bcp14">MUST</span> include:<a href="#section-4.1-8" class="pilcrow">¶</a></p>
+<p id="section-4.1-9">The server constructs <code>info</code> when creating the handshake response (it chooses
+<code>resp_nonce</code> and knows both WIT values).
+The client constructs the same <code>info</code> after receiving that response.<a href="#section-4.1-9" class="pilcrow">¶</a></p>
+<p id="section-4.1-10">The client is the HPKE recipient and the server is the HPKE sender:<a href="#section-4.1-10" class="pilcrow">¶</a></p>
 <ul class="normal">
-<li class="normal" id="section-4.1-9.1">
-            <p id="section-4.1-9.1.1"><code>wimse-kem-suite</code>: String; <span class="bcp14">MUST</span> equal the request's suite.<a href="#section-4.1-9.1.1" class="pilcrow">¶</a></p>
+<li class="normal" id="section-4.1-11.1">
+            <p id="section-4.1-11.1.1">The client runs <code>GenerateKeyPair()</code> and obtains a recipient key pair <code>(skR, pkR)</code>.<a href="#section-4.1-11.1.1" class="pilcrow">¶</a></p>
 </li>
-          <li class="normal" id="section-4.1-9.2">
-            <p id="section-4.1-9.2.1"><code>wimse-kem</code>: Byte Sequence; <code>enc</code> from <code>Encap(pkR)</code>.<a href="#section-4.1-9.2.1" class="pilcrow">¶</a></p>
+          <li class="normal" id="section-4.1-11.2">
+            <p id="section-4.1-11.2.1">When generating the handshake response, the server runs <code>SetupBaseS(pkR, info)</code>,
+which returns <code>(enc, context_S)</code>.<a href="#section-4.1-11.2.1" class="pilcrow">¶</a></p>
+</li>
+          <li class="normal" id="section-4.1-11.3">
+            <p id="section-4.1-11.3.1">After receiving that response, the client runs <code>SetupBaseR(enc, skR, info)</code> and
+obtains <code>context_R</code>.<a href="#section-4.1-11.3.1" class="pilcrow">¶</a></p>
+</li>
+          <li class="normal" id="section-4.1-11.4">
+            <p id="section-4.1-11.4.1">Both sides export session secrets from their context as specified in <a href="#key-derivation" class="auto internal xref">Section 5</a>.<a href="#section-4.1-11.4.1" class="pilcrow">¶</a></p>
 </li>
         </ul>
-<p id="section-4.1-10">The handshake response <span class="bcp14">MAY</span> also include <code>wimse-ticket-server</code>; see <a href="#ticket" class="auto internal xref">Section 8</a>.
-The handshake response <span class="bcp14">MUST NOT</span> include <code>wimse-ticket-client</code>.<a href="#section-4.1-10" class="pilcrow">¶</a></p>
-<p id="section-4.1-11">Those parameters are covered by <code>@signature-params</code> as usual for <span>[<a href="#RFC9421" class="cite xref">RFC9421</a>]</span>.
+<p id="section-4.1-12">Public keys and <code>enc</code> are encoded as specified by the selected HPKE KEM.
+Peers <span class="bcp14">MUST</span> validate KEM public-key inputs as required by the selected HPKE KEM
+before <code>SetupBaseS</code> or <code>SetupBaseR</code>.
+For the mandatory suite, that validation is <span><a href="https://rfc-editor.org/rfc/rfc9180#section-7.1.4" class="relref">Section 7.1.4</a> of [<a href="#RFC9180" class="cite xref">RFC9180</a>]</span>.<a href="#section-4.1-12" class="pilcrow">¶</a></p>
+<p id="section-4.1-13">The handshake request <span class="bcp14">MUST</span> include the signature parameters:<a href="#section-4.1-13" class="pilcrow">¶</a></p>
+<ul class="normal">
+<li class="normal" id="section-4.1-14.1">
+            <p id="section-4.1-14.1.1"><code>wimse-kem-suite</code>: Byte Sequence; <span class="bcp14">MUST</span> be the six-octet wire value of the
+mandatory ciphersuite (<code>0x00 0x10 0x00 0x01 0xFF 0xFF</code>).<a href="#section-4.1-14.1.1" class="pilcrow">¶</a></p>
+</li>
+          <li class="normal" id="section-4.1-14.2">
+            <p id="section-4.1-14.2.1"><code>wimse-kem</code>: Byte Sequence; the serialized recipient public key <code>pkR</code>.<a href="#section-4.1-14.2.1" class="pilcrow">¶</a></p>
+</li>
+        </ul>
+<p id="section-4.1-15">The handshake request <span class="bcp14">MUST NOT</span> include <code>wimse-ticket-client</code> or <code>wimse-ticket-server</code>.<a href="#section-4.1-15" class="pilcrow">¶</a></p>
+<p id="section-4.1-16">The handshake response <span class="bcp14">MUST</span> include:<a href="#section-4.1-16" class="pilcrow">¶</a></p>
+<ul class="normal">
+<li class="normal" id="section-4.1-17.1">
+            <p id="section-4.1-17.1.1"><code>wimse-kem-suite</code>: Byte Sequence; <span class="bcp14">MUST</span> equal the request's <code>wimse-kem-suite</code>.<a href="#section-4.1-17.1.1" class="pilcrow">¶</a></p>
+</li>
+          <li class="normal" id="section-4.1-17.2">
+            <p id="section-4.1-17.2.1"><code>wimse-kem</code>: Byte Sequence; <code>enc</code> from <code>SetupBaseS(pkR, info)</code>.<a href="#section-4.1-17.2.1" class="pilcrow">¶</a></p>
+</li>
+        </ul>
+<p id="section-4.1-18">The handshake response <span class="bcp14">MAY</span> also include <code>wimse-ticket-server</code>; see <a href="#ticket" class="auto internal xref">Section 8</a>.
+The handshake response <span class="bcp14">MUST NOT</span> include <code>wimse-ticket-client</code>.<a href="#section-4.1-18" class="pilcrow">¶</a></p>
+<p id="section-4.1-19">Those parameters are covered by <code>@signature-params</code> as usual for <span>[<a href="#RFC9421" class="cite xref">RFC9421</a>]</span>.
 The private key associated with the WIT is used only to sign.
-It <span class="bcp14">MUST NOT</span> be used as a KEM key.<a href="#section-4.1-11" class="pilcrow">¶</a></p>
+It <span class="bcp14">MUST NOT</span> be used as an HPKE recipient key.<a href="#section-4.1-19" class="pilcrow">¶</a></p>
 </section>
 </div>
 </section>
 </div>
 <div id="key-derivation">
 <section id="section-5">
-      <h2 id="name-key-derivation">
-<a href="#section-5" class="section-number selfRef">5. </a><a href="#name-key-derivation" class="section-name selfRef">Key Derivation</a>
+      <h2 id="name-key-export">
+<a href="#section-5" class="section-number selfRef">5. </a><a href="#name-key-export" class="section-name selfRef">Key Export</a>
       </h2>
-<p id="section-5-1">Both sides compute:<a href="#section-5-1" class="pilcrow">¶</a></p>
+<p id="section-5-1">Both sides export MAC keys and a session identifier from the HPKE context
+established in <a href="#handshake" class="auto internal xref">Section 4</a>:<a href="#section-5-1" class="pilcrow">¶</a></p>
 <div class="alignLeft art-text artwork" id="section-5-2">
 <pre>
-PRK = HKDF-Extract(salt=32 zero octets, IKM=shared_secret)
-info = "wimse-httpsig-session" || 0x00 ||
-       suite || 0x00 ||
-       req_nonce || 0x00 || resp_nonce || 0x00 ||
-       SHA-256(client_WIT) ||
-       SHA-256(server_WIT)
-OKM = HKDF-Expand(PRK, info, 80)
+OKM = Context.Export("session-keys", 80)
 k_req = OKM[0..31]
 k_res = OKM[32..63]
 session_id = OKM[64..79]
@@ -1407,28 +1455,18 @@ session_id = OKM[64..79]
 <p id="section-5-3">where:<a href="#section-5-3" class="pilcrow">¶</a></p>
 <ul class="normal">
 <li class="normal" id="section-5-4.1">
-          <p id="section-5-4.1.1"><code>shared_secret</code> is the DHKEM output of <code>Encap</code> / <code>Decap</code> from <a href="#handshake" class="auto internal xref">Section 4</a>.<a href="#section-5-4.1.1" class="pilcrow">¶</a></p>
+          <p id="section-5-4.1.1"><code>Context</code> is <code>context_S</code> on the server and <code>context_R</code> on the client.<a href="#section-5-4.1.1" class="pilcrow">¶</a></p>
 </li>
         <li class="normal" id="section-5-4.2">
-          <p id="section-5-4.2.1"><code>suite</code> is the ASCII suite identifier.<a href="#section-5-4.2.1" class="pilcrow">¶</a></p>
-</li>
-        <li class="normal" id="section-5-4.3">
-          <p id="section-5-4.3.1"><code>req_nonce</code> / <code>resp_nonce</code> are the parsed handshake <code>nonce</code> values
-(<span><a href="https://rfc-editor.org/rfc/rfc9421#section-2.3" class="relref">Section 2.3</a> of [<a href="#RFC9421" class="cite xref">RFC9421</a>]</span>) as ASCII octets and without the surrounding quotes.<a href="#section-5-4.3.1" class="pilcrow">¶</a></p>
-</li>
-        <li class="normal" id="section-5-4.4">
-          <p id="section-5-4.4.1"><code>client_WIT</code> / <code>server_WIT</code> are the handshake request and response
-<code>Workload-Identity-Token</code> header field values (compact JWS serialization),
-as ASCII octets.<a href="#section-5-4.4.1" class="pilcrow">¶</a></p>
-</li>
-        <li class="normal" id="section-5-4.5">
-          <p id="section-5-4.5.1"><code>SHA-256(...)</code> denotes the 32-octet SHA-256 hash of those octets.<a href="#section-5-4.5.1" class="pilcrow">¶</a></p>
+          <p id="section-5-4.2.1"><code>Context.Export</code> is the HPKE secret export interface
+(<span><a href="https://rfc-editor.org/rfc/rfc9180#section-5.3" class="relref">Section 5.3</a> of [<a href="#RFC9180" class="cite xref">RFC9180</a>]</span>) with <code>exporter_context</code> equal to the ASCII string
+<code>session-keys</code>.<a href="#section-5-4.2.1" class="pilcrow">¶</a></p>
 </li>
       </ul>
 <p id="section-5-5"><code>k_req</code> MACs session requests.
 <code>k_res</code> MACs session responses.
 <code>session_id</code> is the session identifier carried as <code>wimse-session-id</code> in <a href="#session" class="auto internal xref">Section 6</a>.
-Both peers compute it from the handshake transcript; it is not sent on the handshake.<a href="#section-5-5" class="pilcrow">¶</a></p>
+Both peers compute it from the HPKE export; it is not sent on the handshake.<a href="#section-5-5" class="pilcrow">¶</a></p>
 </section>
 </div>
 <div id="session">
@@ -1447,7 +1485,7 @@ Both peers compute it from the handshake transcript; it is not sent on the hands
           <p id="section-6-4.2.1"><span class="bcp14">MUST</span> use the HTTP Message Signatures algorithm <code>hmac-sha256</code>.<a href="#section-6-4.2.1" class="pilcrow">¶</a></p>
 </li>
         <li class="normal" id="section-6-4.3">
-          <p id="section-6-4.3.1"><span class="bcp14">MUST</span> include <code>wimse-session-id</code>: Byte Sequence; the <code>session_id</code> value computed in
+          <p id="section-6-4.3.1"><span class="bcp14">MUST</span> include <code>wimse-session-id</code>: Byte Sequence; the <code>session_id</code> value exported in
 <a href="#key-derivation" class="auto internal xref">Section 5</a>.<a href="#section-6-4.3.1" class="pilcrow">¶</a></p>
 </li>
         <li class="normal" id="section-6-4.4">
@@ -1504,7 +1542,7 @@ Each session has its own <code>session_id</code>, key material, and, when issued
       </h2>
 <p id="section-8-1">Tickets are optional per session and issuer-specific.
 <code>wimse-session-id</code> identifies the session on the wire in <a href="#session" class="auto internal xref">Section 6</a>;
-its value is computed in <a href="#key-derivation" class="auto internal xref">Section 5</a>.
+its value is exported in <a href="#key-derivation" class="auto internal xref">Section 5</a>.
 A peer that keeps session keys in local (or shared) state keyed by <code>session_id</code>
         <span class="bcp14">MAY</span> omit its ticket.
 A ticket is useful when a replica of that issuer must recover session keys without that
@@ -1518,7 +1556,7 @@ shared state.<a href="#section-8-1" class="pilcrow">¶</a></p>
           <p id="section-8-3.2.1"><code>wimse-ticket-server</code>: issued by the server; only the server deployment opens it.<a href="#section-8-3.2.1" class="pilcrow">¶</a></p>
 </li>
       </ul>
-<p id="section-8-4">Issuance happens only after the issuer can populate the ticket with the derived
+<p id="section-8-4">Issuance happens only after the issuer can populate the ticket with the exported
 MAC keys (<a href="#key-derivation" class="auto internal xref">Section 5</a>) and <code>session_exp</code> (<a href="#lifetime" class="auto internal xref">Section 7</a>):<a href="#section-8-4" class="pilcrow">¶</a></p>
 <ul class="normal">
 <li class="normal" id="section-8-5.1">
@@ -1526,7 +1564,7 @@ MAC keys (<a href="#key-derivation" class="auto internal xref">Section 5</a>) an
 </li>
         <li class="normal" id="section-8-5.2">
           <p id="section-8-5.2.1">The client <span class="bcp14">MUST NOT</span> include <code>wimse-ticket-client</code> on the handshake request.
-The client <span class="bcp14">MAY</span> include <code>wimse-ticket-client</code> on a session request after key derivation
+The client <span class="bcp14">MAY</span> include <code>wimse-ticket-client</code> on a session request after key export
 (typically the first session request).<a href="#section-8-5.2.1" class="pilcrow">¶</a></p>
 </li>
         <li class="normal" id="section-8-5.3">
@@ -1573,10 +1611,7 @@ The following content is <span class="bcp14">RECOMMENDED</span> inside the prote
           <p id="section-8-9.4.1"><code>wimse-aud</code>,<a href="#section-8-9.4.1" class="pilcrow">¶</a></p>
 </li>
         <li class="normal" id="section-8-9.5">
-          <p id="section-8-9.5.1"><code>session_exp</code>,<a href="#section-8-9.5.1" class="pilcrow">¶</a></p>
-</li>
-        <li class="normal" id="section-8-9.6">
-          <p id="section-8-9.6.1">KEM suite identifier.<a href="#section-8-9.6.1" class="pilcrow">¶</a></p>
+          <p id="section-8-9.5.1"><code>session_exp</code>.<a href="#section-8-9.5.1" class="pilcrow">¶</a></p>
 </li>
       </ul>
 <p id="section-8-10">A recipient that uses a ticket to obtain keys <span class="bcp14">MUST</span> reject it if the ticket cannot be
@@ -1608,8 +1643,7 @@ with the base profile.<a href="#section-9-2" class="pilcrow">¶</a></p>
 <p id="section-10-1">The following messages illustrate one handshake and the first session exchange
 between the same peers.
 The <code>nonce</code> values are illustrative and do not meet the entropy requirement of the
-base profile. Some values are
-truncated for readability.<a href="#section-10-1" class="pilcrow">¶</a></p>
+base profile. Some values are truncated for readability.<a href="#section-10-1" class="pilcrow">¶</a></p>
 <span id="name-handshake-request"></span><figure id="figure-1">
         <div class="lang-http sourcecode" id="section-10-2.1">
 <pre>
@@ -1617,15 +1651,15 @@ truncated for readability.<a href="#section-10-1" class="pilcrow">¶</a></p>
 
 GET /gimme-ice-cream?flavor=vanilla HTTP/1.1
 Host: svcb.example.com
-Signature: sig1=:p7oS3Td9gTinkj4XCJDCz7M7aMOD4+aRLMeUeDoiY2ZkSb+VHA/\
-wawG/zlTr5YiHRq/ekyxeERP8eUH+5HydBA==:
+Signature: sig1=:JOn518Mhsejiz1cPgRTeZKBh9Bxz8sBCcgOFSsuVdP9HGhzMhXc\
+ULvQKLibB1KWH8CzlDyjEcY7bT6ahzv8CDw==:
 Signature-Input: sig1=("@method" "@path" "@query" "workload-identity\
--token");created=1794941027;expires=1794941327;nonce="fast1111";tag=\
+-token");created=1795603147;expires=1795603447;nonce="fast1111";tag=\
 "wimse-workload-to-workload";wimse-aud="https://svcb.example.com/gim\
-me-ice-cream";wimse-sign-response;wimse-kem-suite="dhkem-p256-hkdf-s\
-ha256";wimse-kem=:BLLf3h1WNjsWaRioviU0O99RizytP1LkIDREgPMHR7YSgZVlHL\
-jv/QEPNHyEZHbnUKumy75h1rpl/KK4lWrewrk=:
-Workload-Identity-Token: eyJhbGciOiJFZDI1NTE5...2tNmrxF3IXCQ
+me-ice-cream";wimse-sign-response;wimse-kem-suite=:ABAAAf//:;wimse-k\
+em=:BNng0D1r4QDiAWMpfBv/eke12bfkhBfxm9BRPu92AMgO97ZA4/kP+bvRMvxraSf/\
+dTuymVSnpKN5ji6UMe3QnSg=:
+Workload-Identity-Token: eyJhbGciOiJFZDI1NTE5...-B1ORziWHAAw
 
 </pre>
 </div>
@@ -1642,16 +1676,16 @@ Content-Length: 20
 Content-Digest: sha-256=:uJC3qmCc7n6/6w4N2I0vAfj1cd/hTOAhxLEYXmPbNno\
 =:
 Content-Type: text/plain
-Signature: sig1=:55FpeyDgpPR9ph2b2jRxyszuQMArVOqScllpf6HkTxREmA4LUeg\
-GxDbPm1NqMGuEzrrxsZ7q5IZqyoCw6JIlCQ==:
+Signature: sig1=:hnHaKv7YNbiYEfMu2VwE2T6371K+Vi7FUmnnj/e5dbhPradNcv7\
+ybQRCppmS1wZrom6lCWzWmfUV3t9RXbWKAA==:
 Signature-Input: sig1=("@status" "workload-identity-token" "content-\
 type" "content-digest" "@method";req "@path";req "@query";req);creat\
-ed=1794941027;expires=1794941329;nonce="fast2222";tag="wimse-workloa\
-d-to-workload";wimse-req-nonce="fast1111";wimse-kem-suite="dhkem-p25\
-6-hkdf-sha256";wimse-kem=:BDrUPCnWqLE+8/98HiKD77vwZ9ZcAi6VgMcLwwoMkA\
-1ClhYvE4EAfK5sBeUe5t57gzhhow049rnqeG6z4NGaKU8=:;wimse-ticket-server=\
-:dGlja2V0...GxwdHg==:
-Workload-Identity-Token: eyJhbGciOiJFZDI1NTE5...i9i7E0U1OPBg
+ed=1795603147;expires=1795603449;nonce="fast2222";tag="wimse-workloa\
+d-to-workload";wimse-req-nonce="fast1111";wimse-kem-suite=:ABAAAf//:\
+;wimse-kem=:BHkeeUK2/Sg60GbqQ7oXriDu85CR49sYkPqRH7F+s4tTDruB0H648/hR\
+abnMqVt9x2tPCa1R7/ktrmh3Ck4T3SM=:;wimse-ticket-server=:dGlja2V0...Gx\
+wdHg==:
+Workload-Identity-Token: eyJhbGciOiJFZDI1NTE5...EaAJDeFQ75CA
 
 No ice cream today.
 </pre>
@@ -1666,11 +1700,11 @@ No ice cream today.
 
 GET /gimme-ice-cream?flavor=vanilla HTTP/1.1
 Host: svcb.example.com
-Signature: sig1=:6UrEyIkdSu3mGefzuiP7ew1mhNWMSsWiKh/7BTXz5AM=:
-Signature-Input: sig1=("@method" "@path" "@query");created=179494102\
-7;expires=1794941327;nonce="fast3333";alg="hmac-sha256";tag="wimse-h\
+Signature: sig1=:BOzmD0gP96FOq1+qdZrAi5kurV5qXIzcvURse1G6DN4=:
+Signature-Input: sig1=("@method" "@path" "@query");created=179560314\
+7;expires=1795603447;nonce="fast3333";alg="hmac-sha256";tag="wimse-h\
 ttpsig-session";wimse-aud="https://svcb.example.com/gimme-ice-cream"\
-;wimse-sign-response;wimse-session-id=:eGohVfXyyecoTaWunpim4Q==:;wim\
+;wimse-sign-response;wimse-session-id=:C1rrnxDm3kFUpk7AKgeNBQ==:;wim\
 se-ticket-server=:dGlja2V0...GxwdHg==:;wimse-ticket-client=:dGlja2V0\
 ...SktMTU4=:
 
@@ -1689,11 +1723,11 @@ Content-Length: 20
 Content-Digest: sha-256=:uJC3qmCc7n6/6w4N2I0vAfj1cd/hTOAhxLEYXmPbNno\
 =:
 Content-Type: text/plain
-Signature: sig1=:b8mYcKatqaRfb225bJBKDBw8/vzEiEVO9wuYov+hJzk=:
+Signature: sig1=:Lu1VoaYruP5CIyRR+RQmoBrxBKULTQINw6JrWGoJksA=:
 Signature-Input: sig1=("@status" "content-type" "content-digest" "@m\
-ethod";req "@path";req "@query";req);created=1794941027;expires=1794\
-941327;nonce="fast4444";alg="hmac-sha256";tag="wimse-httpsig-session\
-";wimse-req-nonce="fast3333";wimse-session-id=:eGohVfXyyecoTaWunpim4\
+ethod";req "@path";req "@query";req);created=1795603147;expires=1795\
+603447;nonce="fast4444";alg="hmac-sha256";tag="wimse-httpsig-session\
+";wimse-req-nonce="fast3333";wimse-session-id=:C1rrnxDm3kFUpk7AKgeNB\
 Q==:;wimse-ticket-server=:dGlja2V0...GxwdHg==:;wimse-ticket-client=:\
 dGlja2V0...SktMTU4=:
 
@@ -1711,43 +1745,50 @@ No ice cream today.
 <a href="#section-11" class="section-number selfRef">11. </a><a href="#name-security-considerations" class="section-name selfRef">Security Considerations</a>
       </h2>
 <p id="section-11-1">The base profile's considerations in <span>[<a href="#I-D.ietf-wimse-http-signature" class="cite xref">I-D.ietf-wimse-http-signature</a>]</span> apply to the handshake.<a href="#section-11-1" class="pilcrow">¶</a></p>
-<p id="section-11-2">An attacker that breaks P-256 ECDH for a recorded handshake can forge session MACs
+<p id="section-11-2">An attacker that breaks the HPKE KEM for a recorded handshake can forge session MACs
 until <code>session_exp</code>; see <a href="#lifetime" class="auto internal xref">Section 7</a>.
 Authentication of the handshake itself remains the WIT signature algorithms
 (<code>ES256</code>, <code>Ed25519</code>, and others allowed by <span>[<a href="#I-D.ietf-wimse-workload-creds" class="cite xref">I-D.ietf-wimse-workload-creds</a>]</span>).
 Those algorithms are not post-quantum.
-This document's suite identifier and opaque <code>wimse-kem</code> layout are intended so a
-future KEM can harden the session secret without changing the message pattern;
-that does not by itself make workload authentication post-quantum.<a href="#section-11-2" class="pilcrow">¶</a></p>
-<p id="section-11-3">The first session request is the client's key-confirmation message.
-A peer that sees only the handshake response may not hold <code>k_req</code>.<a href="#section-11-3" class="pilcrow">¶</a></p>
-<p id="section-11-4">Separate ticket issuers confine minting: an opening key for one deployment does not
+This document's HPKE ciphersuite codepoints and opaque <code>wimse-kem</code> layout are intended
+so a future HPKE KEM can harden the exported session secret without changing the message
+pattern; that does not by itself make workload authentication post-quantum.<a href="#section-11-2" class="pilcrow">¶</a></p>
+<p id="section-11-3">HPKE export secrets are determined by the HPKE context.
+A replayed <code>enc</code> with the same <code>info</code> yields the same exported keys
+(<span><a href="https://rfc-editor.org/rfc/rfc9180#section-5.3" class="relref">Section 5.3</a> of [<a href="#RFC9180" class="cite xref">RFC9180</a>]</span>).
+The WIT-signed handshake and its <code>nonce</code> values bind that context to a single
+authenticated exchange; session-message <code>nonce</code> values still apply as in the base
+profile.<a href="#section-11-3" class="pilcrow">¶</a></p>
+<p id="section-11-4">The first session request is the client's key-confirmation message.
+A peer that sees only the handshake response may not hold <code>k_req</code>.<a href="#section-11-4" class="pilcrow">¶</a></p>
+<p id="section-11-5">Separate ticket issuers confine minting: an opening key for one deployment does not
 open the other deployment's tickets.
 Whoever can mint tickets for a deployment can forge session MACs that its replicas
-accept after opening the ticket.<a href="#section-11-4" class="pilcrow">¶</a></p>
-<p id="section-11-5">A recommended ticket carries both <code>k_req</code> and <code>k_res</code>.
+accept after opening the ticket.<a href="#section-11-5" class="pilcrow">¶</a></p>
+<p id="section-11-6">A recommended ticket carries both <code>k_req</code> and <code>k_res</code>.
 An attacker who opens a captured ticket recovers both MAC keys and can forge to either
 peer, including one that uses ordinary session state.
 Retained old opening keys keep previously issued tickets openable, which defeats
 forward secrecy for the enclosed MAC keys until <code>session_exp</code>.
 Rotate opening keys at least as often as the maximum WIT lifetime the deployment
-accepts, and minimize retention of old keys.<a href="#section-11-5" class="pilcrow">¶</a></p>
-<p id="section-11-6">Session messages omit the WIT.
+accepts, and minimize retention of old keys.<a href="#section-11-6" class="pilcrow">¶</a></p>
+<p id="section-11-7">Session messages omit the WIT.
 Revocation or status checks that require the WIT apply at handshake time only.
 After that, authority to speak in the session is carried by the MAC keys
-and <code>wimse-session-id</code> until <code>session_exp</code>; see <a href="#lifetime" class="auto internal xref">Section 7</a>.<a href="#section-11-6" class="pilcrow">¶</a></p>
-<p id="section-11-7"><code>session_id</code> is derived from the same PRK as the MAC keys but is carried in cleartext.
+and <code>wimse-session-id</code> until <code>session_exp</code>; see <a href="#lifetime" class="auto internal xref">Section 7</a>.<a href="#section-11-7" class="pilcrow">¶</a></p>
+<p id="section-11-8"><code>session_id</code> is taken from the same Export output as the MAC keys but is carried in
+cleartext.
 It identifies the session; it is not a secret authenticator.
-Possession of <code>session_id</code> alone does not allow forging session MACs.<a href="#section-11-7" class="pilcrow">¶</a></p>
-<p id="section-11-8">Replay of session messages is unchanged from the base profile:
+Possession of <code>session_id</code> alone does not allow forging session MACs.<a href="#section-11-8" class="pilcrow">¶</a></p>
+<p id="section-11-9">Replay of session messages is unchanged from the base profile:
 <code>nonce</code> and optional replay caches help, and caches that are not shared across replicas
-leave cross-replica replay possible.<a href="#section-11-8" class="pilcrow">¶</a></p>
-<p id="section-11-9">TLS-terminating intermediaries see <code>wimse-session-id</code>, ticket parameters (when present),
+leave cross-replica replay possible.<a href="#section-11-9" class="pilcrow">¶</a></p>
+<p id="section-11-10">TLS-terminating intermediaries see <code>wimse-session-id</code>, ticket parameters (when present),
 and MAC values in cleartext.
 With the ticket protection required in <a href="#ticket" class="auto internal xref">Section 8</a>, they see ciphertext rather than
 <code>k_req</code> and <code>k_res</code>.
 They cannot alter covered components without failing verification.
-They can attempt capture-and-replay within <code>expires</code>.<a href="#section-11-9" class="pilcrow">¶</a></p>
+They can attempt capture-and-replay within <code>expires</code>.<a href="#section-11-10" class="pilcrow">¶</a></p>
 </section>
 </div>
 <div id="iana">
@@ -1773,7 +1814,8 @@ per <span><a href="https://rfc-editor.org/rfc/rfc9421#section-6.3.1" class="relr
               <p id="section-12.1.1-1.1.1">Name: <code>wimse-kem-suite</code><a href="#section-12.1.1-1.1.1" class="pilcrow">¶</a></p>
 </li>
             <li class="normal" id="section-12.1.1-1.2">
-              <p id="section-12.1.1-1.2.1">Description: String; KEM suite identifier for a WIMSE fast HTTP signature handshake.<a href="#section-12.1.1-1.2.1" class="pilcrow">¶</a></p>
+              <p id="section-12.1.1-1.2.1">Description: Byte Sequence; HPKE ciphersuite <code>kem_id || kdf_id || aead_id</code> for a WIMSE
+fast HTTP signature handshake.<a href="#section-12.1.1-1.2.1" class="pilcrow">¶</a></p>
 </li>
             <li class="normal" id="section-12.1.1-1.3">
               <p id="section-12.1.1-1.3.1">Reference: RFC XXX, <a href="#handshake" class="auto internal xref">Section 4</a>.<a href="#section-12.1.1-1.3.1" class="pilcrow">¶</a></p>
@@ -1791,7 +1833,8 @@ per <span><a href="https://rfc-editor.org/rfc/rfc9421#section-6.3.1" class="relr
               <p id="section-12.1.2-1.1.1">Name: <code>wimse-kem</code><a href="#section-12.1.2-1.1.1" class="pilcrow">¶</a></p>
 </li>
             <li class="normal" id="section-12.1.2-1.2">
-              <p id="section-12.1.2-1.2.1">Description: Byte Sequence; ephemeral KEM public share for a WIMSE fast HTTP signature handshake.<a href="#section-12.1.2-1.2.1" class="pilcrow">¶</a></p>
+              <p id="section-12.1.2-1.2.1">Description: Byte Sequence; HPKE recipient public key on the handshake request, or HPKE
+<code>enc</code> on the handshake response.<a href="#section-12.1.2-1.2.1" class="pilcrow">¶</a></p>
 </li>
             <li class="normal" id="section-12.1.2-1.3">
               <p id="section-12.1.2-1.3.1">Reference: RFC XXX, <a href="#handshake" class="auto internal xref">Section 4</a>.<a href="#section-12.1.2-1.3.1" class="pilcrow">¶</a></p>
@@ -1809,7 +1852,7 @@ per <span><a href="https://rfc-editor.org/rfc/rfc9421#section-6.3.1" class="relr
               <p id="section-12.1.3-1.1.1">Name: <code>wimse-session-id</code><a href="#section-12.1.3-1.1.1" class="pilcrow">¶</a></p>
 </li>
             <li class="normal" id="section-12.1.3-1.2">
-              <p id="section-12.1.3-1.2.1">Description: Byte Sequence; transcript-derived session identifier for WIMSE fast HTTP
+              <p id="section-12.1.3-1.2.1">Description: Byte Sequence; HPKE-exported session identifier for WIMSE fast HTTP
 signature session messages.<a href="#section-12.1.3-1.2.1" class="pilcrow">¶</a></p>
 </li>
             <li class="normal" id="section-12.1.3-1.3">
@@ -1829,7 +1872,7 @@ signature session messages.<a href="#section-12.1.3-1.2.1" class="pilcrow">¶</a
 </li>
             <li class="normal" id="section-12.1.4-1.2">
               <p id="section-12.1.4-1.2.1">Description: Byte Sequence; optional opaque client-issued session ticket for WIMSE fast
-HTTP signature session messages (issued after key derivation).<a href="#section-12.1.4-1.2.1" class="pilcrow">¶</a></p>
+HTTP signature session messages (issued after key export).<a href="#section-12.1.4-1.2.1" class="pilcrow">¶</a></p>
 </li>
             <li class="normal" id="section-12.1.4-1.3">
               <p id="section-12.1.4-1.3.1">Reference: RFC XXX, <a href="#ticket" class="auto internal xref">Section 8</a>.<a href="#section-12.1.4-1.3.1" class="pilcrow">¶</a></p>
@@ -1899,10 +1942,6 @@ before <code>session_exp</code> (see <a href="#lifetime" class="auto internal xr
         <dd>
 <span class="refAuthor">Bradner, S.</span>, <span class="refTitle">"Key words for use in RFCs to Indicate Requirement Levels"</span>, <span class="seriesInfo">BCP 14</span>, <span class="seriesInfo">RFC 2119</span>, <span class="seriesInfo">DOI 10.17487/RFC2119</span>, <time datetime="1997-03" class="refDate">March 1997</time>, <span>&lt;<a href="https://www.rfc-editor.org/rfc/rfc2119">https://www.rfc-editor.org/rfc/rfc2119</a>&gt;</span>. </dd>
 <dd class="break"></dd>
-<dt id="RFC5869">[RFC5869]</dt>
-        <dd>
-<span class="refAuthor">Krawczyk, H.</span> and <span class="refAuthor">P. Eronen</span>, <span class="refTitle">"HMAC-based Extract-and-Expand Key Derivation Function (HKDF)"</span>, <span class="seriesInfo">RFC 5869</span>, <span class="seriesInfo">DOI 10.17487/RFC5869</span>, <time datetime="2010-05" class="refDate">May 2010</time>, <span>&lt;<a href="https://www.rfc-editor.org/rfc/rfc5869">https://www.rfc-editor.org/rfc/rfc5869</a>&gt;</span>. </dd>
-<dd class="break"></dd>
 <dt id="RFC8174">[RFC8174]</dt>
         <dd>
 <span class="refAuthor">Leiba, B.</span>, <span class="refTitle">"Ambiguity of Uppercase vs Lowercase in RFC 2119 Key Words"</span>, <span class="seriesInfo">BCP 14</span>, <span class="seriesInfo">RFC 8174</span>, <span class="seriesInfo">DOI 10.17487/RFC8174</span>, <time datetime="2017-05" class="refDate">May 2017</time>, <span>&lt;<a href="https://www.rfc-editor.org/rfc/rfc8174">https://www.rfc-editor.org/rfc/rfc8174</a>&gt;</span>. </dd>
@@ -1929,12 +1968,8 @@ before <code>session_exp</code> (see <a href="#lifetime" class="auto internal xr
 <span class="refAuthor">Salowey, J. A.</span>, <span class="refAuthor">Rosomakho, Y.</span>, and <span class="refAuthor">H. Tschofenig</span>, <span class="refTitle">"Workload Identity in a Multi System Environment (WIMSE) Architecture"</span>, <span class="refContent">Work in Progress</span>, <span class="seriesInfo">Internet-Draft, draft-ietf-wimse-arch-09</span>, <time datetime="2026-11-16" class="refDate">16 November 2026</time>, <span>&lt;<a href="https://datatracker.ietf.org/doc/html/draft-ietf-wimse-arch-09">https://datatracker.ietf.org/doc/html/draft-ietf-wimse-arch-09</a>&gt;</span>. </dd>
 <dd class="break"></dd>
 <dt id="IANA.HTTP.MESSAGE.SIGNATURE">[IANA.HTTP.MESSAGE.SIGNATURE]</dt>
-        <dd>
-<span class="refTitle">"HTTP Message Signature"</span>, <span>n.d.</span>, <span>&lt;<a href="https://www.iana.org/assignments/http-message-signature/http-message-signature.xhtml#signature-metadata-parameters">https://www.iana.org/assignments/http-message-signature/http-message-signature.xhtml#signature-metadata-parameters</a>&gt;</span>. </dd>
-<dd class="break"></dd>
-<dt id="SECG1">[SECG1]</dt>
       <dd>
-<span class="refAuthor">Standards for Efficient Cryptography Group</span>, <span class="refTitle">"SEC 1: Elliptic Curve Cryptography"</span>, <time datetime="2009" class="refDate">2009</time>, <span>&lt;<a href="https://www.secg.org/sec1-v2.pdf">https://www.secg.org/sec1-v2.pdf</a>&gt;</span>. </dd>
+<span class="refTitle">"HTTP Message Signature"</span>, <span>n.d.</span>, <span>&lt;<a href="https://www.iana.org/assignments/http-message-signature/http-message-signature.xhtml#signature-metadata-parameters">https://www.iana.org/assignments/http-message-signature/http-message-signature.xhtml#signature-metadata-parameters</a>&gt;</span>. </dd>
 <dd class="break"></dd>
 </dl>
 </section>
