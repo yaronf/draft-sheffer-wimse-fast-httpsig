@@ -1,6 +1,6 @@
 {
   "magic": "E!vIA5L86J2I",
-  "timestamp": "2026-12-03T22:59:55.245512+00:00",
+  "timestamp": "2026-12-06T05:00:47.052276+00:00",
   "repo": "yaronf/draft-sheffer-wimse-fast-httpsig",
   "labels": [
     {
@@ -67,7 +67,7 @@
       "labels": [],
       "body": "Consider a PQ KEM default.  While it is likely that this is encapsulated in several TLS sessions that can provide PQ protection it is still exposed in an intermediary.  It is perhaps less critical for now since the protection is integrity only, one of the motivations for deploying this is the cost of PQ. ",
       "createdAt": "2026-11-23T01:20:34Z",
-      "updatedAt": "2026-11-23T16:13:59Z",
+      "updatedAt": "2026-12-04T07:43:21Z",
       "closedAt": null,
       "comments": [
         {
@@ -91,15 +91,15 @@
       "id": "I_kwDOVv8bsc8AAAABhm-2Nw",
       "title": "Define messages in terms of HPKE building blocks instead of DHKEM primitives",
       "url": "https://github.com/yaronf/draft-sheffer-wimse-fast-httpsig/issues/3",
-      "state": "OPEN",
+      "state": "CLOSED",
       "author": "jsalowey",
       "authorAssociation": "COLLABORATOR",
       "assignees": [],
       "labels": [],
       "body": "The draft is very tied to DHKEM primitives.  IT should up level to describe in terms of HPKE interfaces. ",
       "createdAt": "2026-11-23T01:31:39Z",
-      "updatedAt": "2026-11-26T05:44:34Z",
-      "closedAt": null,
+      "updatedAt": "2026-12-04T07:37:18Z",
+      "closedAt": "2026-12-04T07:37:18Z",
       "comments": []
     },
     {
@@ -107,15 +107,15 @@
       "id": "I_kwDOVv8bsc8AAAABhnFj2Q",
       "title": "Use HPKE exporters",
       "url": "https://github.com/yaronf/draft-sheffer-wimse-fast-httpsig/issues/4",
-      "state": "OPEN",
+      "state": "CLOSED",
       "author": "jsalowey",
       "authorAssociation": "COLLABORATOR",
       "assignees": [],
       "labels": [],
       "body": "The draft is slicing up HPKE and just seems to use the KEM portion.  It would provide a cleaner interface and more modularity if you use exporter instead. Section 5.3 of draft-ietf-hpke-hpke.  Then we will not have to define a key derivation in this document and an HPKE KDF can be used. \n",
       "createdAt": "2026-11-23T01:42:12Z",
-      "updatedAt": "2026-11-26T05:44:34Z",
-      "closedAt": null,
+      "updatedAt": "2026-12-04T07:37:20Z",
+      "closedAt": "2026-12-04T07:37:20Z",
       "comments": []
     }
   ],
@@ -167,24 +167,26 @@
       "id": "PR_kwDOVv8bsc8AAAABSBti6w",
       "title": "Use HPKE Base Setup and Export for the handshake",
       "url": "https://github.com/yaronf/draft-sheffer-wimse-fast-httpsig/pull/5",
-      "state": "OPEN",
+      "state": "MERGED",
       "author": "yaronf",
       "authorAssociation": "OWNER",
       "assignees": [],
       "labels": [],
       "body": "## Summary\n- Redefine the handshake in terms of HPKE Base SetupBaseS/SetupBaseR and Export (closes #3, closes #4): suite is the six-octet ID triple, info binds the transcript, Export yields MAC keys and session_id.\n- Refresh folded examples for the new wire encoding, and tighten follow-up wording (amortization goal, key establishment, JWT WIT octets, drop Seal/Open asides and ticket suite fields).\n\n\nMade with [Cursor](https://cursor.com)",
       "createdAt": "2026-11-26T05:44:32Z",
-      "updatedAt": "2026-12-03T06:26:56Z",
+      "updatedAt": "2026-12-04T07:37:17Z",
       "baseRepository": "yaronf/draft-sheffer-wimse-fast-httpsig",
       "baseRefName": "main",
       "baseRefOid": "b99a37382e1365d6d13a830148c6799dfab878ec",
       "headRepository": "yaronf/draft-sheffer-wimse-fast-httpsig",
       "headRefName": "ys-3",
-      "headRefOid": "a945951c90398703870a9b4b61c6255ccd7bac21",
-      "closedAt": null,
-      "mergedAt": null,
-      "mergedBy": null,
-      "mergeCommit": null,
+      "headRefOid": "6c25835b9b916d13805cc89eab22ef7951bd6554",
+      "closedAt": "2026-12-04T07:37:16Z",
+      "mergedAt": "2026-12-04T07:37:16Z",
+      "mergedBy": "yaronf",
+      "mergeCommit": {
+        "oid": "0ee6e7d8692d5c4ff19f550ad091810ebae99182"
+      },
       "comments": [],
       "reviews": [
         {
@@ -241,6 +243,58 @@
           "comments": []
         }
       ]
+    },
+    {
+      "number": 6,
+      "id": "PR_kwDOVv8bsc8AAAABUFFwng",
+      "title": "Select classical or ML-KEM-768 suite from the client's WIT algorithm",
+      "url": "https://github.com/yaronf/draft-sheffer-wimse-fast-httpsig/pull/6",
+      "state": "OPEN",
+      "author": "yaronf",
+      "authorAssociation": "OWNER",
+      "assignees": [],
+      "labels": [],
+      "body": "## Summary\n- Add a second HPKE Export-Only suite (ML-KEM-768) and select classical vs PQ from the client's WIT `cnf.jwk.alg` (closes #2).\n- Classical suite stays mandatory to implement; ML-DSA-capable implementations of this extension must also implement the PQ suite. Keeps Joe's `wimse-kem-suite` wire naming from #5.\n\n\nMade with [Cursor](https://cursor.com)",
+      "createdAt": "2026-12-04T07:43:19Z",
+      "updatedAt": "2026-12-04T07:43:20Z",
+      "baseRepository": "yaronf/draft-sheffer-wimse-fast-httpsig",
+      "baseRefName": "main",
+      "baseRefOid": "0ee6e7d8692d5c4ff19f550ad091810ebae99182",
+      "headRepository": "yaronf/draft-sheffer-wimse-fast-httpsig",
+      "headRefName": "ys-2",
+      "headRefOid": "9241ac2fedf277af40a2cb8b0a00b242bd445d01",
+      "closedAt": null,
+      "mergedAt": null,
+      "mergedBy": null,
+      "mergeCommit": null,
+      "comments": [],
+      "reviews": []
+    },
+    {
+      "number": 7,
+      "id": "PR_kwDOVv8bsc8AAAABUFSScw",
+      "title": "Add overview sequence diagram for session establishment",
+      "url": "https://github.com/yaronf/draft-sheffer-wimse-fast-httpsig/pull/7",
+      "state": "OPEN",
+      "author": "yaronf",
+      "authorAssociation": "OWNER",
+      "assignees": [],
+      "labels": [],
+      "body": "## Summary\n- Add an informative ASCII sequence figure in Overview for handshake, HPKE Export, and session MAC messages, with a short introducing xref.\n\n\nMade with [Cursor](https://cursor.com)",
+      "createdAt": "2026-12-04T07:59:40Z",
+      "updatedAt": "2026-12-04T08:02:32Z",
+      "baseRepository": "yaronf/draft-sheffer-wimse-fast-httpsig",
+      "baseRefName": "main",
+      "baseRefOid": "0ee6e7d8692d5c4ff19f550ad091810ebae99182",
+      "headRepository": "yaronf/draft-sheffer-wimse-fast-httpsig",
+      "headRefName": "ys-overview-seq",
+      "headRefOid": "27c799136abc64f497a96e174c210966992d8541",
+      "closedAt": null,
+      "mergedAt": null,
+      "mergedBy": null,
+      "mergeCommit": null,
+      "comments": [],
+      "reviews": []
     }
   ]
 }
